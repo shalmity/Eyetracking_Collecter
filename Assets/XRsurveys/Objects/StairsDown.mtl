@@ -1,0 +1,5 @@
+newmtl LookOnlyMat
+map_Kd unity_builtin_extra
+Kd 0.9292453 0.9312517 1
+d 1
+

@@ -1,0 +1,393 @@
+var form = FormApp.getActiveForm();
+var sheet;
+var fileId;
+var line = [];
+var whole = [];
+var delimiter = '\t'; //tab delimitter
+
+function onOpen() { // menu
+  var ui = FormApp.getUi();
+  ui.createMenu('XRsurveys')
+    .addItem('XRs: export survey for Unity', 'ziskatData')
+    .addItem('XRs: import responses from Unity', 'importResponses')
+    .addToUi();
+}
+
+function ziskatData() { //obtain the form data
+  description();  //fill the form description to the first line
+  form.getItems().forEach(projdiPolozky); //go thru all items
+  saveAsCSV(); //save as .csv
+}
+
+function projdiPolozky(polozka) //obtain the form data
+{
+  if (polozka.getType() == FormApp.ItemType.DATE) //item type check
+  {
+    var otazka = polozka.asDateItem();
+    var response = form.createResponse();
+    var date = new Date("2020-01-01");
+    var item = otazka.createResponse(date);
+    nameId = getNameId(item, response); //obtain the nameID   
+    proVsechny(); //handle question properties which are common for each item  
+    proDate(); //for date itemn
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.DATETIME) {
+    var otazka = polozka.asDateTimeItem();
+    var response = form.createResponse();
+    var date = new Date("2.10.2020 13:00:00");
+    var item = otazka.createResponse(date);
+    nameId = getNameId(item, response);
+    proVsechny();
+    proDate();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.TIME) {
+    var otazka = polozka.asTimeItem();
+    var response = form.createResponse();
+    var item = otazka.createResponse(1, 1);
+    nameId = getNameId(item, response);
+    proVsechny();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.DURATION) {
+    var otazka = polozka.asDurationItem();
+    var response = form.createResponse();
+    var item = otazka.createResponse(1, 1, 1);
+    nameId = getNameId(item, response);
+    proVsechny();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.TEXT) {
+    var otazka = polozka.asTextItem();
+    var response = form.createResponse();
+    var item = otazka.createResponse("1");
+    nameId = getNameId(item, response);
+    proVsechny();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.PARAGRAPH_TEXT) {
+    var otazka = polozka.asParagraphTextItem();
+    var response = form.createResponse();
+    var item = otazka.createResponse("1");
+    nameId = getNameId(item, response);
+    proVsechny();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.MULTIPLE_CHOICE) {
+    var otazka = polozka.asMultipleChoiceItem();
+    var response = form.createResponse();
+    var item = otazka.createResponse(otazka.getChoices()[0].getValue());
+    nameId = getNameId(item, response);
+    proVsechny();
+    proVyber();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.CHECKBOX) {
+    var otazka = polozka.asCheckboxItem();
+    var response = form.createResponse();
+    var moznosti = otazka.getChoices();
+    var items = [];
+    for (var l = 0; l < moznosti.length; l++) {
+      items.push(moznosti[l].getValue());
+    }
+    var item = otazka.createResponse(items);
+    nameId = getNameId(item, response);
+    proVsechny();
+    proVyber();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.LIST) {
+    var otazka = polozka.asListItem();
+    var response = form.createResponse();
+    var item = otazka.createResponse(otazka.getChoices()[0].getValue());
+    nameId = getNameId(item, response);
+    proVsechny();
+    proList();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.SCALE) {
+    var otazka = polozka.asScaleItem();
+    var response = form.createResponse();
+    var item = otazka.createResponse(1);
+    nameId = getNameId(item, response);
+    proVsechny();
+    line.push(otazka.getLeftLabel(), otazka.getRightLabel(), otazka.getLowerBound(), otazka.getUpperBound());
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.GRID) {
+    var otazka = polozka.asGridItem();
+    var response = form.createResponse();
+    var rows = otazka.getRows();
+    var columns = otazka.getColumns();
+    var items = [];
+    for (var l = 0; l < rows.length; l++) {
+      items.push(columns[0]);
+    }
+    var item = otazka.createResponse(items);
+    nameId = getNameId(item, response);
+    proVsechny();
+    proGrid();
+    whole.push(line);
+    line = [];
+  }
+  if (polozka.getType() == FormApp.ItemType.CHECKBOX_GRID) {
+    var otazka = polozka.asCheckboxGridItem();
+    var response = form.createResponse();
+    var rows = otazka.getRows();
+    var columns = otazka.getColumns();
+    var items = [];
+    for (var r = 0; r < rows.length; r++) {
+      items.push(columns);
+    }
+    var item = otazka.createResponse(items);
+    nameId = getNameId(item, response);
+    proVsechny();
+    proGrid();
+    whole.push(line);
+    line = [];
+  }
+
+  function proVsechny() //handle question properties which are common for each item 
+  {
+    line.push(otazka.getId(), nameId, otazka.getIndex(), otazka.getType());
+    if (otazka.isRequired()) {
+      line.push(1);
+    }
+    else {
+      line.push(0);
+    }
+    if (otazka.getHelpText() == "") {
+      line.push(0);
+    }
+    else {
+      line.push(otazka.getHelpText());
+    }
+    line.push(otazka.getTitle());
+  }
+
+  function proDate() //only for date items
+  {
+    if (otazka.includesYear() == true) {
+      line.push(1);
+    }
+    else {
+      line.push(0);
+    }
+  }
+
+  function proVyber() //only for multiple choice items
+  {
+    if (otazka.hasOtherOption() == true) {
+      line.push(1);
+    }
+    else {
+      line.push(0);
+    }
+    var moznosti = otazka.getChoices();//obtain all choices
+    var i = 0;
+    for (i; i < moznosti.length; i++) //cycle thru all choices and save them
+    {
+      line.push(moznosti[i].getValue());
+    }
+  }
+
+  function proList() //only for list item
+  {
+    var moznosti = otazka.getChoices();
+    var i = 0;
+    for (i; i < moznosti.length; i++) {
+      line.push(moznosti[i].getValue());
+    }
+  }
+
+  function proGrid() //only for grid items
+  {
+    var sloupce = otazka.getColumns(); //save all columns
+    var radky = otazka.getRows(); //save all rows
+    line.push(sloupce.length); //save count of columns
+    var i = 0;
+    for (i; i < sloupce.length; i++) {
+      line.push(sloupce[i]); //save the column
+    }
+    line.push(radky.length); //save count of rows
+    var x = 0;
+    for (x; x < radky.length; x++) {
+      line.push(radky[x]); //save the row
+    }
+  }
+
+}
+
+function getNameId(item, response)//function for obtaining the NAME atribut from url
+{
+  var nameId = "";
+  var nameIds = [];
+  var cellDelimiter = "*"; //delimiter inside the multiple choice grid
+  response.withItemResponse(item);
+  var url = response.toPrefilledUrl();
+  var split = url.split("entry.");
+  for (var x = 1; x < split.length; x++) {
+    var split2 = split[x].split("=");
+    nameIds[x - 1] = split2[0];
+  }
+  var unique = nameIds.filter(onlyUnique);
+  for (var y = 0; y < unique.length; y++) {
+    if (y == 0) {
+      nameId += unique[y];
+    }
+    else {
+      nameId += cellDelimiter + unique[y];
+    }
+  }
+  delete response;
+  return nameId;
+}
+
+function onlyUnique(value, index, self) //filtger for unique values
+{
+  return self.indexOf(value) === index;
+}
+
+function description() //fill the form description to the first line
+{
+  line.push(form.getTitle(), form.getDescription());
+  whole.push(line);
+  line = [];
+}
+
+function saveAsCSV() //save the CSV
+{
+  var parents = DriveApp.getFileById(form.getId()).getParents();
+  var parent = parents.next();
+  var folderCount = 0;
+  var folder;
+  var folders = parent.getFoldersByName('XRS_' + form.getTitle() + '_' + form.getId());
+  while (folders.hasNext()) {
+    var searchedFolder = folders.next();
+    if (searchedFolder.isTrashed() == false) {
+      folderCount++;
+    }
+  }
+  if (folderCount > 1) {
+    var link = HtmlService.createHtmlOutput();
+    FormApp.getUi().showModalDialog(link, 'Exeption - too many folders');
+  }
+  else {
+    switch (folderCount) {
+      case 0:
+        folder = parent.createFolder('XRS_' + form.getTitle() + '_' + form.getId());
+        break;
+
+      case 1:
+        folder = searchedFolder;
+        break;
+    }
+    var files = folder.getFilesByName("XRS_ExportedForm.csv");
+    while (files.hasNext()) {
+      files.next().setTrashed(true);  //erase existing files inside the folder
+    }
+    fileName = "XRS_ExportedForm.csv";
+    var csvFile = createCSVFile(fileName);
+    var file = folder.createFile(fileName, csvFile);
+    var downloadURL = file.getDownloadUrl().slice(0, -8);
+    showurl(downloadURL);
+  }
+}
+
+function showurl(downloadURL) {
+  var link = HtmlService.createHtmlOutput('<a href="' + downloadURL + '">Click here to download the survey CSV file</a><br><br><b>To import it into your Unity project now please:</b><br>1. open your Unity project;<br>2. place the dowloaded CSV to the <i>/Assets/Scripts/Resources</i> folder;<br>3. In the toolbar: choose tab <i>„XRsurveys“</i>, and select <i>„Import survey from .csv“</i>.');
+  FormApp.getUi().showModalDialog(link, 'Your CSV file with survey is ready.');
+}
+
+function createCSVFile(csvFileName) {
+  var csvFile = undefined;
+  var csvRaw = "";
+  var csv = "";
+  whole.forEach(function (line) {
+    csvRaw += line.join(delimiter);
+    csvRaw += "\n";
+  });
+  csv = csvRaw.slice(0, -1); //delete last char
+  csvFile = csv;
+  return csvFile;
+}
+
+function importResponses() //import responses from csv
+{
+  var parents = DriveApp.getFileById(form.getId()).getParents();
+  var parent = parents.next();
+  var folderCount = 0;
+  var fileCount = 0;
+  var folders = parent.getFoldersByName('XRS_' + form.getTitle() + '_' + form.getId());
+  while (folders.hasNext()) {
+    var searchedFolder = folders.next();
+    if (searchedFolder.isTrashed() == false) {
+      folderCount++;
+    }
+  }
+  if (folderCount != 1) {
+    var link = HtmlService.createHtmlOutput();
+    FormApp.getUi().showModalDialog(link, 'Exeption - no such folder');
+  }
+  else {
+    var folder = searchedFolder;
+    var files = folder.getFilesByName("XRS_Responses.csv");
+    while (files.hasNext()) {
+      fileCount++;
+      var searchedFile = files.next();
+    }
+    if (fileCount != 1) {
+      var link = HtmlService.createHtmlOutput();
+      FormApp.getUi().showModalDialog(link, 'Exeption - no such file');
+    }
+    else {
+      var file = searchedFile;
+      var csvData = Utilities.parseCsv(file.getBlob().getDataAsString(), '\t');
+      autofillForm(csvData);
+    }
+  }
+}
+
+function autofillForm(csvData) {
+  var url = getPrefilledUrl();
+  var vse = csvData;
+  var idPole = vse[1];
+  var entryString = "&entry.";
+  var options = { "method": "post" };
+  for (var i = 2; i < vse.length; i++) {
+    var finalString = "formResponse?";
+    for (var x = 1; x < idPole.length; x++) {
+      var forSplit = vse[i][x];
+      var split = forSplit.split(",");
+      for (var y = 0; y < split.length; y++) {
+        finalString += entryString + idPole[x] + "=" + encodeURI(split[y]);
+      }
+    }
+    var finalUrl = url + finalString;
+    UrlFetchApp.fetch(finalUrl, options);
+  }
+  var link = HtmlService.createHtmlOutput();
+  FormApp.getUi().showModalDialog(link, 'Response import done');
+}
+
+function getPrefilledUrl() {
+  var toDelete = form.addTextItem();
+  var response = form.createResponse();
+  response.withItemResponse(toDelete.createResponse(""));
+  var url = response.toPrefilledUrl();
+  var index = toDelete.getIndex();
+  form.deleteItem(index);
+  var stripedUrl = url.substr(0, url.lastIndexOf("/") + 1);
+  return stripedUrl;
+}

@@ -1,0 +1,25 @@
+fileFormatVersion: 2
+guid: 6682a812a638c2e4091ffd709213a05b
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Roboto
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 13d10896e9e24e147adf37fcc41fcdce, type: 3}
+  - {fileID: 12800000, guid: 242acf4c5da88414791f5b245dab7a86, type: 3}
+  - {fileID: 12800000, guid: 82efd43d2fb9f6a4cbecd1cf480ca355, type: 3}
+  - {fileID: 12800000, guid: 02029edeb234d8449b785ea814313a68, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
